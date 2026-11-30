@@ -6,7 +6,6 @@ from uuid import UUID
 from app.events import create_offline_alert
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
 from app.repositories.contracts import DeviceRepository
-from app.repositories.device_repository import device_repository
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -72,6 +71,3 @@ class DeviceService:
     def delete(self, device_id: UUID) -> None:
         if not self._repository.delete_device(device_id):
             raise DeviceNotFoundError(f"Device {device_id} was not found")
-
-
-device_service = DeviceService(device_repository)

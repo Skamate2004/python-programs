@@ -1,16 +1,25 @@
 from unittest.mock import patch
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
+import app.db.database as database
 from app.main import app
 from app.services.device_service import DeviceAlreadyExistsError
 
 
-client = TestClient(app)
+@pytest.fixture
+def client(test_session_factory, monkeypatch) -> TestClient:
+    monkeypatch.setattr(database, "SessionLocal", test_session_factory)
+    test_client = TestClient(app)
+    try:
+        yield test_client
+    finally:
+        test_client.close()
 
 
-def test_health_and_device_lifecycle() -> None:
+def test_health_and_device_lifecycle(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
 
     created = client.post(
@@ -37,7 +46,7 @@ def test_health_and_device_lifecycle() -> None:
     assert updated.json()["status"] == "online"
 
 
-def test_device_summary_route() -> None:
+def test_device_summary_route(client: TestClient) -> None:
     response = client.get("/devices/summary")
 
     assert response.status_code == 200
@@ -50,7 +59,7 @@ def test_device_summary_route() -> None:
     assert response.json()["device_types"] == sorted(set(response.json()["device_types"]))
 
 
-def test_repeated_offline_status_patch_creates_one_alert() -> None:
+def test_repeated_offline_status_patch_creates_one_alert(client: TestClient) -> None:
     created = client.post(
         "/devices",
         json={
@@ -74,7 +83,7 @@ def test_repeated_offline_status_patch_creates_one_alert() -> None:
     assert sum(alert["device_id"] == device_id for alert in alerts) == 1
 
 
-def test_create_rejects_invalid_device_fields() -> None:
+def test_create_rejects_invalid_device_fields(client: TestClient) -> None:
     base_payload = {
         "name": "router",
         "device_type": "router",
@@ -90,9 +99,9 @@ def test_create_rejects_invalid_device_fields() -> None:
     assert client.post("/devices", json=invalid_status).status_code == 422
 
 
-def test_domain_errors_use_app_level_handlers() -> None:
+def test_domain_errors_use_app_level_handlers(client: TestClient) -> None:
     with patch(
-        "app.routes.devices.device_service.register",
+        "app.repositories.sqlalchemy_device_repository.SQLAlchemyDeviceRepository.add_device",
         side_effect=DeviceAlreadyExistsError("Device already exists"),
     ):
         conflict = client.post(
@@ -115,7 +124,9 @@ def test_domain_errors_use_app_level_handlers() -> None:
     assert invalid.status_code == 422
 
 
-def test_probe_is_simulated_and_has_no_device_or_alert_side_effects() -> None:
+def test_probe_is_simulated_and_has_no_device_or_alert_side_effects(
+    client: TestClient,
+) -> None:
     alerts_before = client.get("/alerts").json()
     created = client.post(
         "/devices",
@@ -138,7 +149,7 @@ def test_probe_is_simulated_and_has_no_device_or_alert_side_effects() -> None:
     assert client.get("/alerts").json() == alerts_before
 
 
-def test_probe_returns_domain_404_for_missing_device() -> None:
+def test_probe_returns_domain_404_for_missing_device(client: TestClient) -> None:
     response = client.get(f"/devices/{uuid4()}/probe")
 
     assert response.status_code == 404
