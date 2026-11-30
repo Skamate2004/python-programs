@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+from uuid import uuid4
+from uuid import UUID
+
+from app.events import create_offline_alert
+from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
+from app.repositories.device_repository import InMemoryDeviceRepository, device_repository
+
+
+class DeviceAlreadyExistsError(Exception):
+    pass
+
+
+class DeviceNotFoundError(Exception):
+    pass
+
+
+class DeviceService:
+    def __init__(self, repository: InMemoryDeviceRepository) -> None:
+        self._repository = repository
+
+    def register(self, details: DeviceCreate | DeviceResponse) -> DeviceResponse:
+        if isinstance(details, DeviceResponse):
+            device = details.model_copy(deep=True)
+        else:
+            device = DeviceResponse(device_id=uuid4(), **details.model_dump())
+
+        if self._repository.get_device(device.device_id) is not None:
+            raise DeviceAlreadyExistsError(
+                f"Device {device.device_id} is already registered"
+            )
+        return self._repository.add_device(device)
+
+    def list(self) -> list[DeviceResponse]:
+        return self._repository.list_devices()
+
+    def get(self, device_id: UUID) -> DeviceResponse:
+        device = self._repository.get_device(device_id)
+        if device is None:
+            raise DeviceNotFoundError(f"Device {device_id} was not found")
+        return device
+
+    def list_alerts(self) -> list[AlertResponse]:
+        return self._repository.list_alerts()
+
+    def update_status(
+        self, device_id: UUID, new_status: DeviceStatus
+    ) -> DeviceResponse:
+        current_device = self.get(device_id)
+        updated_device = self._repository.update_status(device_id, new_status)
+        if updated_device is None:
+            raise DeviceNotFoundError(f"Device {device_id} was not found")
+
+        if current_device.status == "online" and new_status == "offline":
+            create_offline_alert(self._repository, device_id)
+        return updated_device
+
+    def delete(self, device_id: UUID) -> None:
+        if not self._repository.delete_device(device_id):
+            raise DeviceNotFoundError(f"Device {device_id} was not found")
+
+
+device_service = DeviceService(device_repository)
