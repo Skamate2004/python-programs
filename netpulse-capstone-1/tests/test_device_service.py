@@ -1,5 +1,8 @@
+import logging
+
 import pytest
 
+from app.logging_config import configure_logging
 from app.models import DeviceCreate, DeviceResponse
 from app.repositories.device_repository import InMemoryDeviceRepository
 from app.services.device_service import (
@@ -96,3 +99,43 @@ def test_summary_for_empty_and_populated_repository() -> None:
         "offline_devices": 1,
         "device_types": ["router", "server"],
     }
+
+
+def test_device_logging_contains_only_event_and_device_id(caplog, monkeypatch) -> None:
+    monkeypatch.setattr(logging.getLogger("netpulse"), "propagate", True)
+    caplog.set_level(logging.INFO, logger="netpulse.devices")
+    service = DeviceService(InMemoryDeviceRepository())
+    device = service.register(
+        DeviceCreate(
+            name="sensitive-device-name",
+            device_type="router",
+            ip_address="192.0.2.1",
+        )
+    )
+    missing_id = uuid4()
+    with pytest.raises(DeviceNotFoundError):
+        service.get_device(missing_id)
+
+    records = [record for record in caplog.records if record.name == "netpulse.devices"]
+    assert [(record.levelno, record.getMessage()) for record in records] == [
+        (logging.INFO, f"device.registered device_id={device.device_id}"),
+    ]
+
+
+def test_logging_configuration_is_idempotent_and_preserves_uvicorn(monkeypatch) -> None:
+    app_logger = logging.getLogger("netpulse")
+    uvicorn_logger = logging.getLogger("uvicorn")
+    uvicorn_handlers = list(uvicorn_logger.handlers)
+    monkeypatch.setattr(app_logger, "handlers", [])
+    monkeypatch.setattr(app_logger, "level", app_logger.level)
+    monkeypatch.setattr(app_logger, "propagate", app_logger.propagate)
+
+    configure_logging()
+    handlers = list(app_logger.handlers)
+    configure_logging()
+
+    assert app_logger.level == logging.INFO
+    assert len(handlers) == 1
+    assert app_logger.handlers == handlers
+    assert uvicorn_logger.handlers == uvicorn_handlers
+    handlers[0].close()

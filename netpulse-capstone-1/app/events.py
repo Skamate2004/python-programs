@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+import structlog
+
 from app.models import AlertResponse, DeviceEvent
 
 if TYPE_CHECKING:
@@ -39,4 +41,7 @@ def create_offline_alert(
             message=f"Device {device_id} went offline",
             timestamp=datetime.now(timezone.utc),
         )
+    )
+    structlog.get_logger("netpulse.events").info(
+        "offline_alert_created", device_id=str(device_id)
     )
