@@ -64,3 +64,35 @@ def test_register_rejects_duplicate_ids_and_get_update_reject_missing_ids() -> N
         service.get(missing_id)
     with pytest.raises(DeviceNotFoundError):
         service.update_status(missing_id, "offline")
+
+
+def test_summary_for_empty_and_populated_repository() -> None:
+    service = DeviceService(InMemoryDeviceRepository())
+    assert service.summary() == {
+        "total_devices": 0,
+        "online_devices": 0,
+        "offline_devices": 0,
+        "device_types": [],
+    }
+
+    service.register(
+        DeviceCreate(name="router-a", device_type="router", ip_address="192.0.2.1")
+    )
+    service.register(
+        DeviceCreate(
+            name="server-a",
+            device_type="server",
+            ip_address="192.0.2.2",
+            status="offline",
+        )
+    )
+    service.register(
+        DeviceCreate(name="router-b", device_type="router", ip_address="192.0.2.3")
+    )
+
+    assert service.summary() == {
+        "total_devices": 3,
+        "online_devices": 2,
+        "offline_devices": 1,
+        "device_types": ["router", "server"],
+    }

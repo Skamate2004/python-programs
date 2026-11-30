@@ -9,3 +9,5 @@ uvicorn app.main:app --reload
 ```
 
 Interactive API documentation is available at `/docs`.
+
+Device and alert data are stored in memory only. They remain available while the application process is running and reset when it restarts.

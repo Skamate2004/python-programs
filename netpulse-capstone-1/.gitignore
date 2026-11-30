@@ -9,7 +9,6 @@
 *.pfx
 secrets/
 credentials.json
-
 # Python artifacts
 __pycache__/
 *.py[cod]

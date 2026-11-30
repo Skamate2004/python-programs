@@ -5,7 +5,8 @@ from uuid import UUID
 
 from app.events import create_offline_alert
 from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
-from app.repositories.device_repository import InMemoryDeviceRepository, device_repository
+from app.repositories.contracts import DeviceRepository
+from app.repositories.device_repository import device_repository
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -17,7 +18,7 @@ class DeviceNotFoundError(Exception):
 
 
 class DeviceService:
-    def __init__(self, repository: InMemoryDeviceRepository) -> None:
+    def __init__(self, repository: DeviceRepository) -> None:
         self._repository = repository
 
     def register(self, details: DeviceCreate | DeviceResponse) -> DeviceResponse:
@@ -35,11 +36,23 @@ class DeviceService:
     def list(self) -> list[DeviceResponse]:
         return self._repository.list_devices()
 
-    def get(self, device_id: UUID) -> DeviceResponse:
+    def summary(self) -> dict[str, int | list[str]]:
+        devices = self.list()
+        return {
+            "total_devices": len(devices),
+            "online_devices": sum(device.status == "online" for device in devices),
+            "offline_devices": sum(device.status == "offline" for device in devices),
+            "device_types": sorted({device.device_type for device in devices}),
+        }
+
+    def get_device(self, device_id: UUID) -> DeviceResponse:
         device = self._repository.get_device(device_id)
         if device is None:
             raise DeviceNotFoundError(f"Device {device_id} was not found")
         return device
+
+    def get(self, device_id: UUID) -> DeviceResponse:
+        return self.get_device(device_id)
 
     def list_alerts(self) -> list[AlertResponse]:
         return self._repository.list_alerts()
@@ -47,7 +60,7 @@ class DeviceService:
     def update_status(
         self, device_id: UUID, new_status: DeviceStatus
     ) -> DeviceResponse:
-        current_device = self.get(device_id)
+        current_device = self.get_device(device_id)
         updated_device = self._repository.update_status(device_id, new_status)
         if updated_device is None:
             raise DeviceNotFoundError(f"Device {device_id} was not found")
