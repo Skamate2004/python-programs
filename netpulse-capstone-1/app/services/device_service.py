@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from uuid import uuid4
 from uuid import UUID
 
@@ -11,7 +10,6 @@ from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
 from app.repositories.contracts import DeviceRepository
 
 
-logger = logging.getLogger("netpulse.devices")
 event_logger = structlog.get_logger("netpulse.devices")
 
 
@@ -42,7 +40,7 @@ class DeviceService:
                 f"Device {device.device_id} is already registered", device.device_id
             )
         registered = self._repository.add_device(device)
-        logger.info("device.registered device_id=%s", registered.device_id)
+        event_logger.info("device.registered", device_id=str(registered.device_id))
         return registered
 
     def list(self) -> list[DeviceResponse]:

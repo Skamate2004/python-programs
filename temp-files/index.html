@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#f6f7f2">
+	<title>Product Catalog</title>
+	<style>
+		:root {
+			color-scheme: light;
+			--ink: #202b2a;
+			--muted: #64716e;
+			--paper: #f6f7f2;
+			--surface: #fff;
+			--line: #e2e7e1;
+			--green: #1c6b55;
+			--orange: #e8834b;
+		}
+		* { box-sizing: border-box; }
+		body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; }
+		main { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 54px 0 72px; }
+		.topline { display: flex; align-items: center; gap: 10px; color: var(--green); font-size: .75rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+		.topline::before { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); content: ""; }
+		header { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 14px 0 30px; }
+		h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.4rem, 5vw, 4.2rem); font-weight: 500; line-height: 1; }
+		.subtitle { margin: 12px 0 0; color: var(--muted); font-size: 1rem; }
+		.count { flex: 0 0 auto; color: var(--muted); font-size: .9rem; }
+		.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+		.search-wrap { position: relative; flex: 1; }
+		.search-wrap::before { position: absolute; top: 50%; left: 15px; color: var(--muted); content: "⌕"; font-size: 1.4rem; transform: translateY(-55%); }
+		input, select { min-height: 46px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink); font: inherit; }
+		input { width: 100%; padding: 0 14px 0 42px; }
+		select { min-width: 175px; padding: 0 34px 0 13px; }
+		input:focus, select:focus { outline: 3px solid #1c6b5530; border-color: var(--green); }
+		#loading, #error, #empty { margin: 34px 0; color: var(--muted); text-align: center; }
+		#error { color: #a53d2b; }
+		#retry { margin-left: 8px; padding: 7px 12px; border: 1px solid currentColor; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+		.spinner { display: inline-block; width: 1rem; height: 1rem; margin-right: 7px; border: 2px solid #d6dfd8; border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+		@keyframes spin { to { transform: rotate(360deg); } }
+		#data { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+		.product { overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); animation: rise .35s both; }
+		@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+		.product-image { display: grid; height: 215px; place-items: center; overflow: hidden; background: #edf1ec; }
+		.product-image img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+		.product-copy { padding: 17px 18px 19px; }
+		.product-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .75rem; }
+		.category { overflow: hidden; color: var(--green); font-weight: 700; text-overflow: ellipsis; text-transform: capitalize; white-space: nowrap; }
+		.rating { flex: 0 0 auto; color: #a35b22; }
+		.product h2 { margin: 10px 0 7px; font-size: 1.05rem; line-height: 1.35; }
+		.description { display: -webkit-box; min-height: 3.9em; margin: 0; overflow: hidden; color: var(--muted); font-size: .86rem; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+		.product-footer { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--line); }
+		.price { font-size: 1.2rem; font-weight: 750; }
+		.discount { color: #a14d2e; font-size: .78rem; }
+		@media (max-width: 800px) { #data { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+		@media (max-width: 560px) {
+			main { width: min(100% - 28px, 440px); padding-top: 36px; }
+			header { align-items: start; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+			.toolbar { align-items: stretch; flex-direction: column; }
+			select { width: 100%; }
+			#data { grid-template-columns: 1fr; gap: 14px; }
+			.product-image { height: 230px; }
+		}
+		@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+	</style>
+<script src="index.js" defer></script>
+</head>
+<body>
+	<main>
+		<div class="topline">The collection</div>
+		<header>
+			<div>
+				<h1>Products</h1>
+				<p class="subtitle">A closer look at what's available.</p>
+			</div>
+			<p class="count" id="count" aria-live="polite"></p>
+		</header>
+		<div class="toolbar" id="toolbar" hidden>
+			<div class="search-wrap">
+				<input id="search" type="search" placeholder="Search products" aria-label="Search products">
+			</div>
+			<select id="category" aria-label="Filter by category">
+				<option value="all">All categories</option>
+			</select>
+		</div>
+		<p id="loading" role="status"><span class="spinner" aria-hidden="true"></span>Loading products...</p>
+		<p id="error" role="alert" hidden>Products couldn't be loaded. Check your connection and try again.<button id="retry" type="button">Retry</button></p>
+		<p id="empty" hidden>No products match your search.</p>
+		<ul id="data" aria-busy="true" aria-label="Products"></ul>
+	</main>
+</body>
+</html>

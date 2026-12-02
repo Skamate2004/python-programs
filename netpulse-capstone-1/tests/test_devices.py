@@ -74,6 +74,26 @@ def test_health_and_device_lifecycle(client: TestClient) -> None:
     assert updated.json()["status"] == "online"
 
 
+def test_registration_log_is_json_with_request_id(
+    capsys, client: TestClient, monkeypatch
+) -> None:
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    monkeypatch.setattr(logging.getLogger("netpulse"), "handlers", [handler])
+    response = client.post(
+        "/devices",
+        headers={"X-Request-ID": "register-trace"},
+        json={"name": "router", "device_type": "router", "ip_address": "192.0.2.1"},
+    )
+
+    assert response.status_code == 201
+    events = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    registered = [event for event in events if event["event"] == "device.registered"]
+    assert len(registered) == 1
+    assert registered[0]["device_id"] == response.json()["device_id"]
+    assert registered[0]["request_id"] == "register-trace"
+
+
 def test_device_summary_route(client: TestClient) -> None:
     response = client.get("/devices/summary")
 

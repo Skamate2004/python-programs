@@ -1,0 +1,75 @@
+2026-11-30 09:15:07,861 | example | DEBUG | run_examples:36 | Debug details: value=42
+2026-11-30 09:15:07,862 | example | INFO | run_examples:37 | The application started
+2026-11-30 09:15:07,862 | example | WARNING | run_examples:38 | This is a warning
+2026-11-30 09:15:07,862 | example | ERROR | run_examples:39 | An error occurred
+2026-11-30 09:15:07,862 | example | CRITICAL | run_examples:40 | A critical event occurred
+2026-11-30 09:15:07,862 | example | ERROR | run_examples:45 | An exception occurred
+Traceback (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 43, in run_examples
+    1 / 0
+    ~~^~~
+ZeroDivisionError: division by zero
+2026-11-30 09:15:07,865 | example | INFO | run_examples:47 | Example with stack information
+Stack (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 51, in <module>
+    run_examples()
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 47, in run_examples
+    logger.info("Example with stack information", stack_info=True)
+2026-11-30 09:15:50,992 | example | DEBUG | run_examples:36 | Debug details: value=42
+2026-11-30 09:15:50,993 | example | INFO | run_examples:37 | The application started
+2026-11-30 09:15:50,993 | example | WARNING | run_examples:38 | This is a warning
+2026-11-30 09:15:50,993 | example | ERROR | run_examples:39 | An error occurred
+2026-11-30 09:15:50,993 | example | CRITICAL | run_examples:40 | A critical event occurred
+2026-11-30 09:15:50,993 | example | ERROR | run_examples:45 | An exception occurred
+Traceback (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 43, in run_examples
+    k = 1 / 0
+        ~~^~~
+ZeroDivisionError: division by zero
+2026-11-30 09:15:50,996 | example | INFO | run_examples:47 | Example with stack information
+Stack (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 51, in <module>
+    run_examples()
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 47, in run_examples
+    logger.info("Example with stack information", stack_info=True)
+2026-11-30 09:15:56,061 | example | DEBUG | run_examples:36 | Debug details: value=42
+2026-11-30 09:15:56,061 | example | INFO | run_examples:37 | The application started
+2026-11-30 09:15:56,061 | example | WARNING | run_examples:38 | This is a warning
+2026-11-30 09:15:56,061 | example | ERROR | run_examples:39 | An error occurred
+2026-11-30 09:15:56,061 | example | CRITICAL | run_examples:40 | A critical event occurred
+2026-11-30 09:15:56,061 | example | ERROR | run_examples:45 | An exception occurred
+Traceback (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 43, in run_examples
+    k = 1 / 0
+        ~~^~~
+ZeroDivisionError: division by zero
+2026-11-30 09:15:56,064 | example | INFO | run_examples:47 | Example with stack information
+Stack (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 51, in <module>
+    run_examples()
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 47, in run_examples
+    logger.info("Example with stack information", stack_info=True)
+2026-11-30 09:16:16,584 | example | DEBUG | run_examples:36 | Debug details: value=42
+2026-11-30 09:16:16,584 | example | INFO | run_examples:37 | The application started
+2026-11-30 09:16:16,584 | example | WARNING | run_examples:38 | This is a warning
+2026-11-30 09:16:16,584 | example | ERROR | run_examples:39 | An error occurred
+2026-11-30 09:16:16,584 | example | CRITICAL | run_examples:40 | A critical event occurred
+2026-11-30 09:16:16,585 | example | ERROR | run_examples:45 | An exception occurred
+Traceback (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 43, in run_examples
+    k = 1/0
+        ~^~
+ZeroDivisionError: division by zero
+2026-11-30 09:16:16,587 | example | INFO | run_examples:47 | Example with stack information
+Stack (most recent call last):
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 51, in <module>
+    run_examples()
+  File "/home/skamate615/pythonprograms/temp-files/logger-example.py", line 47, in run_examples
+    logger.info("Example with stack information", stack_info=True)
+{"timestamp": "2026-11-30 09:19:36,700", "logger": "example", "level": "DEBUG", "function": "run_examples", "line": 56, "message": "Debug details: value=42"}
+{"timestamp": "2026-11-30 09:19:36,700", "logger": "example", "level": "INFO", "function": "run_examples", "line": 57, "message": "The application started", "event": "application_started"}
+{"timestamp": "2026-11-30 09:19:36,700", "logger": "example", "level": "WARNING", "function": "run_examples", "line": 58, "message": "This is a warning"}
+{"timestamp": "2026-11-30 09:19:36,700", "logger": "example", "level": "ERROR", "function": "run_examples", "line": 59, "message": "An error occurred"}
+{"timestamp": "2026-11-30 09:19:36,701", "logger": "example", "level": "CRITICAL", "function": "run_examples", "line": 60, "message": "A critical event occurred"}
+{"timestamp": "2026-11-30 09:19:36,701", "logger": "example", "level": "ERROR", "function": "run_examples", "line": 67, "message": "An exception occurred", "exception": "Traceback (most recent call last):\n  File \"/home/skamate615/pythonprograms/temp-files/logger-example.py\", line 65, in run_examples\n    k = y / z\n        ~~^~~\nZeroDivisionError: division by zero"}
+{"timestamp": "2026-11-30 09:19:36,704", "logger": "example", "level": "INFO", "function": "run_examples", "line": 69, "message": "Example with stack information", "stack": "Stack (most recent call last):\n  File \"/home/skamate615/pythonprograms/temp-files/logger-example.py\", line 73, in <module>\n    run_examples()\n  File \"/home/skamate615/pythonprograms/temp-files/logger-example.py\", line 69, in run_examples\n    logger.info(\"Example with stack information\", stack_info=True)"}

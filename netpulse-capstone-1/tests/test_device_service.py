@@ -1,3 +1,4 @@
+import json
 import logging
 
 import pytest
@@ -102,6 +103,7 @@ def test_summary_for_empty_and_populated_repository() -> None:
 
 
 def test_device_logging_contains_only_event_and_device_id(caplog, monkeypatch) -> None:
+    configure_logging()
     monkeypatch.setattr(logging.getLogger("netpulse"), "propagate", True)
     caplog.set_level(logging.INFO, logger="netpulse.devices")
     service = DeviceService(InMemoryDeviceRepository())
@@ -117,9 +119,12 @@ def test_device_logging_contains_only_event_and_device_id(caplog, monkeypatch) -
         service.get_device(missing_id)
 
     records = [record for record in caplog.records if record.name == "netpulse.devices"]
-    assert [(record.levelno, record.getMessage()) for record in records] == [
-        (logging.INFO, f"device.registered device_id={device.device_id}"),
-    ]
+    assert len(records) == 1
+    assert records[0].levelno == logging.INFO
+    event = json.loads(records[0].getMessage())
+    assert event["event"] == "device.registered"
+    assert event["device_id"] == str(device.device_id)
+    assert "sensitive-device-name" not in records[0].getMessage()
 
 
 def test_logging_configuration_is_idempotent_and_preserves_uvicorn(monkeypatch) -> None:
