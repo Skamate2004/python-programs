@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Staff Order Portal</title>
+</head>
+<body>
+
+    <h1>Customer Orders</h1>
+
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Status</th>
+        </tr>
+
+        {% for order in orders %}
+        <tr>
+            <td>{{ order.id }}</td>
+            <td>{{ order.customer }}</td>
+            <td>{{ order.total }}</td>
+            <td>{{ order.status }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">No orders found</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+</body>
+</html>
