@@ -2,13 +2,17 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   Boxes,
+  CheckCircle2,
   CircleAlert,
   LoaderCircle,
   Network,
+  Plus,
   RefreshCw,
   Router,
+  Search,
   Server,
   WifiOff,
+  X,
 } from "lucide-react";
 import "./App.css";
 
@@ -20,9 +24,17 @@ const typeIcons = {
 
 function App() {
   const [devices, setDevices] = useState(null);
+  const [allDevices, setAllDevices] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,15 +43,28 @@ function App() {
       setIsLoading(true);
       setError(null);
       try {
-        const response = await fetch("/devices", { signal: controller.signal });
-        if (!response.ok) {
-          throw new Error(`The device service returned HTTP ${response.status}.`);
+        const parameters = new URLSearchParams();
+        if (search.trim()) parameters.set("search", search.trim());
+        if (statusFilter) parameters.set("status", statusFilter);
+        if (typeFilter) parameters.set("device_type", typeFilter);
+        const filteredPath = parameters.size ? `/devices?${parameters}` : "/devices";
+        const inventoryResponse = await fetch("/devices", { signal: controller.signal });
+        const filteredResponse = filteredPath === "/devices"
+          ? inventoryResponse
+          : await fetch(filteredPath, { signal: controller.signal });
+        if (!inventoryResponse.ok || !filteredResponse.ok) {
+          const failedResponse = !inventoryResponse.ok ? inventoryResponse : filteredResponse;
+          throw new Error(`The device service returned HTTP ${failedResponse.status}.`);
         }
 
-        const result = await response.json();
-        if (!Array.isArray(result)) {
+        const inventory = await inventoryResponse.json();
+        const result = filteredResponse === inventoryResponse
+          ? inventory
+          : await filteredResponse.json();
+        if (!Array.isArray(inventory) || !Array.isArray(result)) {
           throw new Error("The device service returned an unexpected response.");
         }
+        setAllDevices(inventory);
         setDevices(result);
       } catch (requestError) {
         if (controller.signal.aborted) return;
@@ -55,14 +80,14 @@ function App() {
 
     void loadDevices();
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, search, statusFilter, typeFilter]);
 
-  const onlineCount = devices?.filter((device) => device.status === "online").length ?? 0;
-  const offlineCount = devices?.filter((device) => device.status === "offline").length ?? 0;
+  const onlineCount = allDevices?.filter((device) => device.status === "online").length ?? 0;
+  const offlineCount = allDevices?.filter((device) => device.status === "offline").length ?? 0;
   const metrics = [
     {
       label: "Total devices",
-      value: devices?.length ?? 0,
+      value: allDevices?.length ?? 0,
       detail: "In your inventory",
       tone: "total",
       Icon: Boxes,
@@ -82,6 +107,54 @@ function App() {
       Icon: WifiOff,
     },
   ];
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setFormError(null);
+    setSuccessMessage("");
+
+    const formData = new FormData(event.currentTarget);
+    const payload = {
+      name: formData.get("name").trim(),
+      device_type: formData.get("device_type"),
+      ip_address: formData.get("ip_address").trim(),
+    };
+
+    try {
+      const response = await fetch("/devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        const detail = Array.isArray(problem?.detail)
+          ? problem.detail.map((issue) => issue.msg).join(" ")
+          : problem?.detail;
+        throw new Error(detail || `Registration failed with HTTP ${response.status}.`);
+      }
+
+      const created = await response.json();
+      setIsFormOpen(false);
+      setSuccessMessage(`${created.name} was added to the inventory.`);
+      setRefreshKey((key) => key + 1);
+    } catch (requestError) {
+      setFormError(
+        requestError instanceof Error
+          ? requestError.message
+          : "The device could not be registered. Check the API connection and try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setStatusFilter("");
+    setTypeFilter("");
+  }
 
   return (
     <div className="app-shell">
@@ -121,7 +194,28 @@ function App() {
             <RefreshCw size={17} className={isLoading ? "is-spinning" : ""} />
             <span>Refresh</span>
           </button>
+          <button
+            className="add-device-button"
+            type="button"
+            onClick={() => {
+              setFormError(null);
+              setIsFormOpen(true);
+            }}
+          >
+            <Plus size={17} />
+            <span>Add Device</span>
+          </button>
         </section>
+
+        {successMessage && (
+          <div className="success-message" role="status">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <span>{successMessage}</span>
+            <button type="button" aria-label="Dismiss success message" onClick={() => setSuccessMessage("")}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
 
         <section className="metrics" aria-label="Device status summary">
           {metrics.map(({ label, value, detail, tone, Icon }) => (
@@ -156,6 +250,42 @@ function App() {
             </span>
           </div>
 
+          <div className="filter-bar" role="search" aria-label="Filter device inventory">
+            <label className="search-field">
+              <span>Search</span>
+              <span className="search-input-wrap">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder="Search device names"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  aria-label="Search device names"
+                />
+              </span>
+            </label>
+            <label className="filter-select">
+              <span>Status</span>
+              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                <option value="">All statuses</option>
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+              </select>
+            </label>
+            <label className="filter-select">
+              <span>Device type</span>
+              <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+                <option value="">All types</option>
+                <option value="router">Router</option>
+                <option value="switch">Switch</option>
+                <option value="server">Server</option>
+              </select>
+            </label>
+            <button className="clear-filters-button" type="button" onClick={clearFilters}>
+              Clear filters
+            </button>
+          </div>
+
           {error && (
             <div className="state-panel error-panel" role="alert">
               <span className="state-icon error-icon" aria-hidden="true">
@@ -188,8 +318,8 @@ function App() {
                 <Boxes size={21} />
               </span>
               <div>
-                <h3>No devices yet</h3>
-                <p>Your device inventory is empty.</p>
+                <h3>{allDevices?.length ? "No matching devices" : "No devices yet"}</h3>
+                <p>{allDevices?.length ? "Try a different search or clear the selected filters." : "Your device inventory is empty."}</p>
               </div>
             </div>
           )}
@@ -245,6 +375,59 @@ function App() {
           <span>Network inventory dashboard</span>
         </footer>
       </main>
+
+      {isFormOpen && (
+        <div className="modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !isSubmitting) setIsFormOpen(false);
+        }}>
+          <section className="device-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+            <div className="dialog-heading">
+              <div>
+                <p className="eyebrow">Inventory</p>
+                <h2 id="dialog-title">Add a device</h2>
+              </div>
+              <button
+                className="icon-button"
+                type="button"
+                aria-label="Close registration form"
+                onClick={() => setIsFormOpen(false)}
+                disabled={isSubmitting}
+              >
+                <X size={19} />
+              </button>
+            </div>
+            <p className="dialog-description">Register a network device in NetPulse.</p>
+            <form className="device-form" onSubmit={handleSubmit}>
+              <label>
+                Device name
+                <input name="name" type="text" minLength="1" maxLength="100" required autoFocus placeholder="e.g. Chennai-Edge-Router" />
+              </label>
+              <label>
+                Device type
+                <select name="device_type" required defaultValue="router">
+                  <option value="router">Router</option>
+                  <option value="switch">Switch</option>
+                  <option value="server">Server</option>
+                </select>
+              </label>
+              <label>
+                IP address
+                <input name="ip_address" type="text" inputMode="decimal" required placeholder="e.g. 192.168.80.10" />
+              </label>
+              {formError && <p className="form-error" role="alert">{formError}</p>}
+              <div className="form-actions">
+                <button className="cancel-button" type="button" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}>
+                  Cancel
+                </button>
+                <button className="submit-button" type="submit" disabled={isSubmitting}>
+                  {isSubmitting && <LoaderCircle size={16} className="loading-spinner" />}
+                  {isSubmitting ? "Adding device..." : "Add device"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
