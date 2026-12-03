@@ -441,3 +441,29 @@ def test_unexpected_error_logs_traceback_and_one_500_completion(
     assert completed[0]["status_code"] == 500
     assert "secret-query" not in json.dumps(completed[0])
     assert "secret-connection-url" not in json.dumps(completed[0])
+
+
+def test_list_devices_filters_sorts_and_paginates(client: TestClient) -> None:
+    devices = [
+        {"name": "Cisco-Core", "device_type": "router", "ip_address": "192.0.2.31", "status": "online"},
+        {"name": "Branch-Router", "device_type": "router", "ip_address": "192.0.2.32", "status": "offline"},
+        {"name": "File-Server", "device_type": "server", "ip_address": "192.0.2.33", "status": "online"},
+    ]
+    created = [client.post("/devices", json=device).json() for device in devices]
+
+    all_devices = client.get("/devices").json()
+    ordered_ids = sorted(device["device_id"] for device in all_devices)
+    assert [device["device_id"] for device in all_devices] == ordered_ids
+    assert [device["device_id"] for device in client.get("/devices?offset=1&limit=1").json()] == ordered_ids[1:2]
+    assert [device["name"] for device in client.get("/devices?status=offline").json()] == ["Branch-Router"]
+    assert {
+        device["name"]
+        for device in client.get("/devices?device_type=router").json()
+    } == {"Branch-Router", "Cisco-Core"}
+    assert [device["name"] for device in client.get("/devices?search=cisco").json()] == ["Cisco-Core"]
+    assert len(created) == 3
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "offset=-1"])
+def test_list_devices_rejects_invalid_pagination(client: TestClient, query: str) -> None:
+    assert client.get(f"/devices?{query}").status_code == 422

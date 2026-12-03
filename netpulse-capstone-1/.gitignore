@@ -26,6 +26,10 @@ dist/
 .coverage
 htmlcov/
 
+# JavaScript dependencies and build output
+node_modules/
+client/dist/
+
 # Logs, local databases, and temporary files
 *.log
 *.sqlite

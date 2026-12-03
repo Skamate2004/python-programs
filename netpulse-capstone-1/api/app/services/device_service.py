@@ -6,11 +6,18 @@ from uuid import UUID
 import structlog
 
 from app.events import create_offline_alert
-from app.models import AlertResponse, DeviceCreate, DeviceResponse, DeviceStatus
+from app.models import (
+    AlertResponse,
+    DeviceCreate,
+    DeviceResponse,
+    DeviceStatus,
+    DeviceType,
+)
 from app.repositories.contracts import DeviceRepository
 
 
 event_logger = structlog.get_logger("netpulse.devices")
+DEFAULT_PAGE_SIZE = 20
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -43,8 +50,33 @@ class DeviceService:
         event_logger.info("device.registered", device_id=str(registered.device_id))
         return registered
 
-    def list(self) -> list[DeviceResponse]:
-        return self._repository.list_devices()
+    def list(
+        self,
+        *,
+        status: DeviceStatus | None = None,
+        device_type: DeviceType | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> list[DeviceResponse]:
+        devices = self._repository.list_devices()
+        if status is not None:
+            devices = [device for device in devices if device.status == status]
+        if device_type is not None:
+            devices = [
+                device for device in devices if device.device_type == device_type
+            ]
+        if search:
+            normalized_search = search.casefold()
+            devices = [
+                device for device in devices if normalized_search in device.name.casefold()
+            ]
+
+        devices.sort(key=lambda device: str(device.device_id))
+        if limit is None and offset is None:
+            return devices
+        page_size = limit if limit is not None else DEFAULT_PAGE_SIZE
+        return devices[(offset or 0) : (offset or 0) + page_size]
 
     def summary(self) -> dict[str, int | list[str]]:
         devices = self.list()
