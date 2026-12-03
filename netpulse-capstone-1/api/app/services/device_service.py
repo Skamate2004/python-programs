@@ -99,6 +99,9 @@ class DeviceService:
     def list_alerts(self) -> list[AlertResponse]:
         return self._repository.list_alerts()
 
+    def analytics(self) -> dict[str, object]:
+        return self._repository.analytics()
+
     def update_status(
         self, device_id: UUID, new_status: DeviceStatus
     ) -> DeviceResponse:

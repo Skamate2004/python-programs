@@ -14,6 +14,13 @@ Run the backend tests with `python -m pytest -q`. Seed the 15 demo devices with
 `python scripts/seed_devices.py`; repeating the command skips existing demo rows.
 The SQLite database remains at the workspace root in `netpulse.db`.
 
+`GET /analytics/devices` returns device totals, type/status breakdowns, alert
+counts per device, repeated-alert devices, and the five latest alerts. Before
+seeding Hands-on 7 demo alerts, back up the workspace database as
+`netpulse.db.pre-h7-20261203.bak`. Run `python scripts/seed_demo_alerts.py`
+twice to verify idempotency; `python scripts/seed_demo_alerts.py --remove-demo`
+removes only alerts marked with the `DEMO:H7:` prefix.
+
 Uvicorn is the ASGI server; FastAPI is the ASGI application. ASGI supports async endpoints such as the simulated probe. The probe currently performs a synchronous SQLAlchemy lookup before awaiting its simulation, a small-lab trade-off; production code should use a synchronous `def` route for synchronous database work or explicitly offload it from the event loop. Older WSGI interfaces are synchronous and do not provide ASGI's async request handling.
 
 Device and alert records are stored in the local `netpulse.db` SQLite file and persist across application restarts. The database file is ignored by Git.

@@ -11,6 +11,7 @@ from structlog.contextvars import bind_contextvars, clear_contextvars
 from app.db.database import Base, engine, get_session
 from app.db.models import AlertRow, DeviceRow
 from app.logging_config import configure_logging
+from app.routes.analytics import router as analytics_router
 from app.routes.devices import alerts_router, router as devices_router
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
 
@@ -22,12 +23,15 @@ logger = structlog.get_logger("netpulse.requests")
 async def lifespan(app: FastAPI):
     configure_logging()
     Base.metadata.create_all(bind=engine)
+    for index in AlertRow.__table__.indexes:
+        index.create(bind=engine, checkfirst=True)
     yield
 
 
 app = FastAPI(title="NetPulse Device API", lifespan=lifespan)
 app.include_router(devices_router)
 app.include_router(alerts_router)
+app.include_router(analytics_router)
 
 
 @app.middleware("http")

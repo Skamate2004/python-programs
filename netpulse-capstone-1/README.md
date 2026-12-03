@@ -22,6 +22,12 @@ from `api/` with `python -m pytest -q`. Seed the demo inventory twice safely
 with `python scripts/seed_devices.py`; the SQLite file stays at the workspace
 root as `netpulse.db`.
 
+Device analytics are available at `GET /analytics/devices`. Before adding
+Hands-on 7 demo alerts, back up `netpulse.db` to
+`netpulse.db.pre-h7-20261203.bak`, then run
+`python scripts/seed_demo_alerts.py` twice from `api/`. Remove only the marked
+demo alerts with `python scripts/seed_demo_alerts.py --remove-demo`.
+
 ## Dashboard
 
 In a second terminal:

@@ -8,6 +8,7 @@ export default defineConfig({
       "/devices": "http://127.0.0.1:8000",
       "/health": "http://127.0.0.1:8000",
       "/alerts": "http://127.0.0.1:8000",
+      "/analytics": "http://127.0.0.1:8000",
     },
   },
 });
